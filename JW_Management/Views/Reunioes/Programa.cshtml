@@ -93,15 +93,21 @@
             <button type="button" class="button is-success" data-action="pdf" data-tipo="campo" @(Model.Campo == null ? "data-sem-dados" : "")><span class="icon"><i class="fa-solid fa-file-pdf"></i></span><span>PDF (vertical)</span></button>
         </div>
         @if (Model.Campo == null) { <div class="empty-state"><span class="icon"><i class="fa-solid fa-people-carry-box"></i></span><strong>Sem serviço de campo guardado</strong>Obtenha-o do Hourglass.</div> }
-        else if (!Model.Campo.Any()) { <div class="empty-state"><strong>Sem reuniões de serviço neste mês</strong></div> }
+        else if (!Model.Campo.Any() && !Model.Visitas.Any()) { <div class="empty-state"><strong>Sem reuniões de serviço neste mês</strong></div> }
         else
         {
-            @foreach (var sem in Model.Campo.GroupBy(e => { var d = DateTime.ParseExact(e.Data, "yyyy-MM-dd", CultureInfo.InvariantCulture); return d.AddDays(-(((int)d.DayOfWeek + 6) % 7)); }).OrderBy(g => g.Key))
+            var porSemana = Model.Campo.GroupBy(e => { var d = DateTime.ParseExact(e.Data, "yyyy-MM-dd", CultureInfo.InvariantCulture); return d.AddDays(-(((int)d.DayOfWeek + 6) % 7)); }).ToDictionary(g => g.Key, g => g.ToList());
+            foreach (var k in Model.Visitas.Keys) porSemana.TryAdd(k, new());
+            @foreach (var sem in porSemana.OrderBy(g => g.Key))
             {
                 var fimSem = sem.Key.AddDays(6);
                 <h2 class="group-title">Semana de @sem.Key.Day @(sem.Key.Month != fimSem.Month ? "de " + ProgramaServico.NomeMes(sem.Key.Month) + " " : "")a @fimSem.Day de @ProgramaServico.NomeMes(fimSem.Month)</h2>
                 <div class="items">
-                @foreach (var e in sem.OrderBy(x => x.Data).ThenBy(x => x.Hora))
+                @if (Model.Visitas.TryGetValue(sem.Key, out var co))
+                {
+                    <article class="item no-thumb"><div class="main"><div class="name"><i class="fa-solid fa-user-tie fa-xs"></i> Visita do Superintendente de Circuito</div></div>@if (co != "") { <div class="side"><span class="tag is-info">@co</span></div> }</article>
+                }
+                @foreach (var e in sem.Value.OrderBy(x => x.Data).ThenBy(x => x.Hora))
                 {
                     var fds = DateTime.ParseExact(e.Data, "yyyy-MM-dd", CultureInfo.InvariantCulture).DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday;
                     <article class="item no-thumb @(fds ? "is-fds" : "")">

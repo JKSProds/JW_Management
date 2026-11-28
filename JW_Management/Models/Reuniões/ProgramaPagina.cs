@@ -8,5 +8,6 @@ public class ProgramaPagina
     public ProgramaEstado Estado { get; set; } = new();
     public ProgramaMensal? Programa { get; set; }
     public List<CampoEntrada>? Campo { get; set; }
+    public Dictionary<DateTime, string> Visitas { get; set; } = new();
     public List<TestemunhoEntrada>? Testemunho { get; set; }
 }

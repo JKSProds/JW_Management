@@ -125,7 +125,7 @@ public static class PdfProgramas
     }
 
     // ---------- Serviço de campo (vertical) ----------
-    public static byte[] GerarCampo(List<CampoEntrada> entradas, string congregacao, int ano, int mes)
+    public static byte[] GerarCampo(List<CampoEntrada> entradas, Dictionary<DateTime, string> visitas, string congregacao, int ano, int mes)
     {
         var f = Carregar();
         var fValor = new Font(f.Normal, 9, Font.NORMAL, Tinta); var fNeg = new Font(f.Negrito, 9, Font.NORMAL, Tinta);
@@ -139,14 +139,18 @@ public static class PdfProgramas
 
         var fCabCol = new Font(f.Negrito, 6.8f, Font.NORMAL, Suave);
         // uma tabela por semana (segunda a domingo), cada uma com a sua faixa e sem partir ao meio
-        foreach (var sem in entradas.GroupBy(e => { var d = DateTime.ParseExact(e.Data, "yyyy-MM-dd", CultureInfo.InvariantCulture); return d.AddDays(-(((int)d.DayOfWeek + 6) % 7)); }).OrderBy(g => g.Key))
+        var porSemana = entradas.GroupBy(e => { var d = DateTime.ParseExact(e.Data, "yyyy-MM-dd", CultureInfo.InvariantCulture); return d.AddDays(-(((int)d.DayOfWeek + 6) % 7)); }).ToDictionary(g => g.Key, g => g.ToList());
+        foreach (var k in visitas.Keys) porSemana.TryAdd(k, new());
+        foreach (var sem in porSemana.OrderBy(g => g.Key))
         {
             var t = new PdfPTable(4) { WidthPercentage = 100, KeepTogether = true, SpacingAfter = 10 };
             t.SetWidths(new[] { 1.2f, 0.9f, 2.2f, 2.4f });
             var fim = sem.Key.AddDays(6);
             t.AddCell(Cel(sem.Key.Month == fim.Month ? $"Semana de {sem.Key.Day} a {fim.Day} de {ProgramaServico.NomeMes(sem.Key.Month)}" : $"Semana de {sem.Key.Day} de {ProgramaServico.NomeMes(sem.Key.Month)} a {fim.Day} de {ProgramaServico.NomeMes(fim.Month)}", fCab, Element.ALIGN_LEFT, fundo: Cinza, span: 4, h: 17, pad: 8));
-            foreach (var h in new[] { "DIA", "HORA", "LOCAL", "DIRIGENTE" }) t.AddCell(Cel(h, fCabCol, Element.ALIGN_LEFT, Rectangle.BOTTOM_BORDER, h: 12, pad: 8));
-            foreach (var e in sem.OrderBy(x => x.Data).ThenBy(x => x.Hora))
+            if (visitas.TryGetValue(sem.Key, out var co))
+                t.AddCell(Cel(co == "" ? "Visita do Superintendente de Circuito" : $"Visita do Superintendente de Circuito: {co}", fNeg, Element.ALIGN_LEFT, Rectangle.BOTTOM_BORDER, fundo: Destaque, span: 4, h: 17, pad: 8));
+            if (sem.Value.Count > 0) foreach (var h in new[] { "DIA", "HORA", "LOCAL", "DIRIGENTE" }) t.AddCell(Cel(h, fCabCol, Element.ALIGN_LEFT, Rectangle.BOTTOM_BORDER, h: 12, pad: 8));
+            foreach (var e in sem.Value.OrderBy(x => x.Data).ThenBy(x => x.Hora))
             {
                 t.AddCell(Cel(Dia(e.Data), fNeg, Element.ALIGN_LEFT, Rectangle.BOTTOM_BORDER, h: 17, pad: 8));
                 t.AddCell(Cel(e.Hora, fValor, Element.ALIGN_LEFT, Rectangle.BOTTOM_BORDER, h: 17, pad: 8));

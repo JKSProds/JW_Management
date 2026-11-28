@@ -65,6 +65,14 @@ public class ProgramaServico(HourglassContext _hg, DbContext _db)
         return p;
     }
 
+    // Semanas (segunda-feira) do mês com visita do superintendente de circuito -> nome dele (pode vir vazio).
+    public Dictionary<DateTime, string> ObterVisitas(int ano, int mes)
+    {
+        var docs = _db.ObterProgramaDocs("semana", Segundas(ano, mes).Select(d => d.ToString("yyyy-MM-dd")));
+        return docs.Select(d => (Seg: DateTime.ParseExact(d.Key, "yyyy-MM-dd", CultureInfo.InvariantCulture), S: JsonConvert.DeserializeObject<ProgramaSemana>(d.Value.Dados)))
+            .Where(x => x.S is { Visita: true }).ToDictionary(x => x.Seg, x => x.S!.Valores.GetValueOrDefault("stl", ""));
+    }
+
     public List<CampoEntrada>? ObterCampo(int ano, int mes) =>
         _db.ObterProgramaDocs("campo", new[] { $"{ano}-{mes:00}" }).TryGetValue($"{ano}-{mes:00}", out var d) ? JsonConvert.DeserializeObject<List<CampoEntrada>>(d.Dados) : null;
 

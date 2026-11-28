@@ -76,6 +76,7 @@ namespace JW_Management.Controllers
                 Estado = _programa.Estado(a, m),
                 Programa = _programa.ObterPrograma(a, m, User.ObterCong()),
                 Campo = _programa.ObterCampo(a, m),
+                Visitas = _programa.ObterVisitas(a, m),
                 Testemunho = _programa.ObterTestemunho(a, m)
             });
         }
@@ -114,7 +115,7 @@ namespace JW_Management.Controllers
             return tipo switch
             {
                 "programa" => _programa.ObterPrograma(ano, mes, cong, (dirigente ?? "").Trim()) is { } p ? PdfProgramas.Gerar(p) : null,
-                "campo" => _programa.ObterCampo(ano, mes) is { } c ? PdfProgramas.GerarCampo(c, cong, ano, mes) : null,
+                "campo" => _programa.ObterCampo(ano, mes) is { } c ? PdfProgramas.GerarCampo(c, _programa.ObterVisitas(ano, mes), cong, ano, mes) : null,
                 "testemunho" => _programa.ObterTestemunho(ano, mes) is { } t ? PdfProgramas.GerarTestemunho(t, cong, ano, mes) : null,
                 _ => null
             };
